@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+#
+#
+#Wireguard client generator - used after wireguard server is stood up so if you need more client configs itll make them
 mapfile -t tuns < <(find . -type d -name "wg*" -printf "%f\n")
 
 PS3="Select a wg to add clients to: "

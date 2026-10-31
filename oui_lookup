@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
+#OUI Lookup tool type in a mac address in any format and it will grep through the oui repo and tell you a match.
 
-read -rp "Enter MAC: " MAC
+read -rep "Enter MAC: " MAC
 
 # Formats Input MAC to [ AA-BB-CC ]
 GET_OUI(){
-	clean=$(echo "${MAC}" | tr -d ':' | tr -d '-' | tr 'a-z' 'A-Z' | sed -E 's/(..)/\1-/g' | cut -c1-8 )
-	format=$(echo "${MAC}" | tr -d ':' | tr -d '-'| tr 'a-z' 'A-Z' | sed -E 's/(..)/\1-/g' | cut -c1-14 )
+	clean=$(echo "${MAC}" | tr -d ':' | tr -d '-' | tr -d ' ' | tr 'a-z' 'A-Z' | sed -E 's/(..)/\1-/g' | cut -c1-8 )
+	format=$(echo "${MAC}" | tr -d ':' | tr -d '-'| tr -d ' ' | tr 'a-z' 'A-Z' | sed -E 's/(..)/\1-/g' | cut -c1-14 )
 }
 
 # Checks if 2nd Character is [ aAEe26 ]

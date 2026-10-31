@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
+# This is a "reverse oui" lookup essentially put in a company and it weill give tou a tui list of MAC addressss tied to those and will ask if you want to apply those to an interface.
 
-read -rp "Enter brand: " BRAND
+read -rep "Enter brand: " BRAND
 
 find_String() {
     awk -v brand="$BRAND" '
@@ -15,20 +16,22 @@ find_String() {
 
 MAC=$(find_String | fzf --prompt="Select OUI: " | awk '{print $1}')
 
+if [[ -z $MAC ]]; then
+	echo "No MAC selected!"
+	exit 0
+fi
+
 echo "Mac selected: ${MAC}"
 
 
-IFACES=$(ip -br a | awk '{print $1}')
-PS3="Select an Interface: "
-select iface in $IFACES; do
-	echo "Interface Selected: ${iface}"
-	break
-done
-
-read -rp "Would you like to apply this MAC to ${iface}? (y/n): " APPLY
-
-
 while true; do
+	read -rp "Would you like to apply this MAC to ${iface}? (y/n): " APPLY
+	IFACES=$(ip -br a | awk '{print $1}')
+	PS3="Select an Interface: "
+	select iface in $IFACES; do
+		echo "Interface Selected: ${iface}"
+		break
+	done
 	case ${APPLY} in
 		y|Y) echo "You chose yes"
 			Vendor="${MAC//-/:}"
@@ -41,11 +44,15 @@ while true; do
 			sudo ip link set "$iface" up
 			break
 			;;
-		n|N) echo "You chose no"
-			break
+		n|N)	exit 0 
+			
 			;;
 		*) echo "Invalid choice"	
 	esac
 done
+
+
+
+
 
 

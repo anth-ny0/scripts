@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+#Main tmux helper script to setup main computer with everything i'd need.
 
 
 read -rp "Session Name: " SESSION_NAME

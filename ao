@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# LAZY MANS ANGRY OXIDE - this script is essentially for the bt-pi usability, i honestly dont like the snippets so i would rather run the command from the command line...
+# This essentialy gets rid of all the tacs for the flags to make it simler to type on the phone interface. Super over complicated way to make my life easier and i didnt have to do 
+# any of this but i did -- with the help of AI.
+#
+# Instead of doing sudo angryoxide -i wlan -b 2,5 -- i can just do ao wlan0 b 2,5
 
 
 interface=""

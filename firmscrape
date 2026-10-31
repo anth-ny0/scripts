@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+#Super simple hepler script to scrape firmware rootfs for file transfer methods.
 
 for i in curl wget netcat nc tftpd dropbear ssh telnetd ftp sftp telnet tftp busybox; do
 	find ./ -name "${i}" 2>/dev/null

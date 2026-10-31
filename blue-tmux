@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+#This was made for my Blue PI essentially tmux helper script to setup the environment.
+
 SESSION_NAME="workspace"
 WINDOW_NAME="main"
 

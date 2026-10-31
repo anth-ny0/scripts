@@ -1,4 +1,7 @@
 #!/usr/bin/env bash 
+#
+#
+#Main wireguard server and init client creation!
 
 if [[ ! $(sudo wg show) ]]; then
 	echo "Wireguard not found, Installing Wireguard..."

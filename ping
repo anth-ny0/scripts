@@ -1,4 +1,6 @@
 #!/bin/bash
+#
+#Pretty self explanitory - Essentailly a host scanner on a subnet super fast tho.
 
 # --prompt for IP range--
 while read -p "First 3 octets of IP you want to scan: " IP; do

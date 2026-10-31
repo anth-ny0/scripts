@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+
+# Super nice wpa_passphrase and supplicant helper scripts to auto-matically setup the proper confs for any network (wpa2, wpa3, or open) !
+
+
 #takes as input SSID and Password - runs wpa_passphrase to generate pmk  IS THE SSID HIDDEN??- runs wpa_supplicant gives proper feedback on if connection was a success or not.
 
 # //Checks the mode of the selected interface - changes to managed to enable to allow for layer 2 connection

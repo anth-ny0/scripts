@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+#
+#
+#Super simple directory creation script for making the folders i need.
+#
 usage(){
 cat << EOF
 work: Make directories fast.

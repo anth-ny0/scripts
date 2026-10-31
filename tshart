@@ -1,5 +1,16 @@
 #!/usr/bin/env bash
-
+#
+#
+# Def my best work here, this is a very inclusive tshark automation script.
+# This checks local dir for pcaps and lets you select if it finds one if not you type the whole path
+# Then it asks for SSID or BSSID and then name a log file with the format of {NAME}.log
+# Then it either does a mass SSID search or if given ssid or bssid a search by those then you select a target and it runs a comprehnsive scan.
+# Prompts if you know the password and if it does will try nad pull GTK and then attempt to decrypt network traffic with it.
+# Then loops ask if you want to do another network and will prompt with the same things
+# THen when finihsed it logs all the findings to a nice and neat log file.
+#  Also has random and cool banners on each run
+#  		    ||
+#                   \/
 source /home/user/scripts/.banners
 clear
 banner
