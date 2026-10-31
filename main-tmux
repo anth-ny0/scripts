@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+
+
+read -rp "Session Name: " SESSION_NAME
+read -rp "Create Log dir: " LOG_DIR
+WINDOW_NAME="main"
+WINDOW_NAME2="monitor"
+
+date=$(date +%d%h%y)
+
+tmux has-session -t "$SESSION_NAME" 2>/dev/null
+
+work -d "${LOG_DIR}"
+cd ~/logs/"${LOG_DIR}"
+
+if [ $? == 0 ]; then
+	tmux new-session -d -s "$SESSION_NAME" -n "$WINDOW_NAME"
+
+	tmux split-window -v -l 20% -t "$SESSION_NAME:$WINDOW_NAME"
+
+	tmux split-window -h -t "$SESSION_NAME:$WINDOW_NAME.1"
+	
+	tmux split-window -h -t "$SESSION_NAME:$WINDOW_NAME.0"
+
+	tmux split-window -v -l 50% -t "$SESSION_NAME:$WINDOW_NAME.1"
+
+	tmux send-keys -t "$SESSION_NAME:$WINDOW_NAME.0" "ngw-dhclient -v"  
+
+	tmux send-keys -t "$SESSION_NAME:$WINDOW_NAME.1" "wavemon -i"  
+
+	tmux send-keys -t "$SESSION_NAME:$WINDOW_NAME.2" "cd wpa" C-m 
+
+	tmux send-keys -t "$SESSION_NAME:$WINDOW_NAME.2" "wpa-connect" C-m 
+
+	tmux send-keys -t "$SESSION_NAME:$WINDOW_NAME.3" "cd notes" C-m 
+
+	tmux send-keys -t "$SESSION_NAME:$WINDOW_NAME.3" "ops_logger log.txt" C-m 
+
+	tmux new-window -t "$SESSION" -n "$WINDOW_NAME2"
+
+	tmux split-window -h -t "$SESSION_NAME:$WINDOW_NAME2"
+
+	tmux send-keys -t "$SESSION_NAME:$WINDOW_NAME2.1" "tmux kill-server"
+
+
+fi
+
+
+tmux select-window -t 0
+tmux a -t "$SESSION_NAME"
+

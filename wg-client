@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+mapfile -t tuns < <(find . -type d -name "wg*" -printf "%f\n")
+
+PS3="Select a wg to add clients to: "
+
+select tun in ${tuns[@]}; do
+	echo "You selected ${tun}"
+	break
+done
+
+read -rp "How Many Clients do you want to add: " ADD_CLIENTS
+
+cd $tun
+
+mapfile -t WG_CONF < ../${tun}.conf
+mapfile -t clients < <(ls | grep "client*")
+
+HIGHEST_CLIENT=${clients[-1]}
+HIGHEST_CLIENT_NUM=${HIGHEST_CLIENT#client}
+mapfile -t CLIENT_CONF < "$HIGHEST_CLIENT"/"$HIGHEST_CLIENT".conf
+ADDRESS_LINE=${CLIENT_CONF[2]%$'\r'}
+ADDRESS=${ADDRESS_LINE#*=}
+ADDRESS=${ADDRESS//[[:space:]]/}
+
+CURRENT_IP=${ADDRESS%/*}
+IP_PREFIX=${CURRENT_IP%.*}
+NEW_CLIENT_IP=${CURRENT_IP##*.}
+
+for (( i=1; i<=$ADD_CLIENTS; i++ )); do
+	((HIGHEST_CLIENT_NUM++))
+	((NEW_CLIENT_IP++))
+	mkdir client"${HIGHEST_CLIENT_NUM}"
+	cd client"${HIGHEST_CLIENT_NUM}" || exit 1
+	NEW_IP="${IP_PREFIX}.${NEW_CLIENT_IP}"
+	MTU="${CLIENT_CONF[3]:6}"
+	PUBKEY="${CLIENT_CONF[6]:12}"
+	ENDPOINT="${CLIENT_CONF[7]:11}"
+	ALLOWED_IPS="${CLIENT_CONF[8]:13}"
+        priv=$(wg genkey > client"$HIGHEST_CLIENT_NUM"priv 2>/dev/null) 
+        pub=$(wg pubkey < client"$HIGHEST_CLIENT_NUM"priv > client"$HIGHEST_CLIENT_NUM"pub 2>/dev/null)
+        filename="client"$HIGHEST_CLIENT_NUM".conf"
+        cat <<EOF > "$filename"
+[Interface]
+PrivateKey = $(cat client"$HIGHEST_CLIENT_NUM"priv)
+Address = ${NEW_IP}/32 
+MTU = ${MTU}
+        
+[peer]
+PublicKey = ${PUBKEY}
+Endpoint = ${ENDPOINT}
+AllowedIPs = ${ALLOWED_IPS}
+PersistentKeepalive = 25
+EOF
+         wg set "$tun" peer $(cat client"$HIGHEST_CLIENT_NUM"pub) allowed-ips ${NEW_IP}/32
+
+done
+echo "[+] All client(s) Created for $tun!"
+
+
+wg-quick down $tun
+sleep 2
+wg-quick up $tun

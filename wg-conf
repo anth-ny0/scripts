@@ -1,0 +1,112 @@
+#!/usr/bin/env bash 
+
+if [[ ! $(sudo wg show) ]]; then
+	echo "Wireguard not found, Installing Wireguard..."
+	sleep 2
+	echo "fucking idiot..."
+	sudo apt install wireguard
+else
+	continue
+fi
+
+
+echo "Installing IP Calc."
+sudo apt install ipcalc
+
+
+EXISTING_WG=$(sudo wg show interfaces)
+# Ask for wg conf filename - check if it already exists.
+read -rp "Name of Wireguard Interface: " WG_INTERFACE
+
+if [[ $WG_INTERFACE == $EXISTING_WG ]]; then
+	echo "Interface Already exists."
+	exit 1
+else
+	echo "Creating $WG_INTERFACE..."
+fi
+
+if [[ -d "$WG_INTERFACE" ]]; then
+	echo "Directory already exists for $WG_INTERFACE"
+	exit 1
+else
+	mkdir "$WG_INTERFACE" && cd "$WG_INTERFACE" 
+fi
+
+read -rp "Subnet of Wireguard Server (#.#.#.#/#): " WG_SUBNET
+WG_IP=$(ipcalc $WG_SUBNET | awk '/HostMin: /{print $2}')
+
+read -rp "What MTU (default 1420): " MTU
+MTU=${MTU:-1420}
+
+echo "Generating..."
+
+read -rp "ListenPort(default 51820): " PORT
+
+PORT=${PORT:-51820}
+
+priv=$(wg genkey > ${WG_INTERFACE}priv)
+pub=$(wg pubkey < ${WG_INTERFACE}priv > ${WG_INTERFACE}pub)
+sleep .5
+chmod 600 "${WG_INTERFACE}priv"
+
+write_to_server_file(){
+	filename="$WG_INTERFACE".conf
+	cat <<EOF >"$filename"
+[Interface]
+Address = ${WG_IP}
+SaveConfig = true
+ListenPort = ${PORT}
+PrivateKey = $(cat "${WG_INTERFACE}priv")
+MTU = ${MTU}
+PreUp = echo "Wireguard is starting" >> /etc/wireguard/wg-log
+PostUp = iptables -A INPUT -p udp --dport 51820 -j ACCEPT
+PostUp = iptables -A INPUT -p icmp -i $WG_INTERFACE -j ACCEPT
+PostUp = iptables -A FORWARD -i $WG_INTERFACE -j ACCEPT
+PostUp = iptables -P FORWARD ACCEPT
+PostUp = iptables -t nat -A POSTROUTING -s $WG_SUBNET -o enp1s0 -j MASQUERADE
+PreDown = echo "Wireguard is stopping" >> /etc/wireguard/wg-log
+PostDown = iptables -D INPUT -p udp --dport 51820 -j ACCEPT
+PostDown = iptables -D INPUT -p icmp -i $WG_INTERFACE -j ACCEPT
+PostDown = iptables -D FORWARD -i $WG_INTERFACE -j ACCEPT
+PostDown = iptables -t nat -D POSTROUTING -s $WG_SUBNET -o enp1s0 -j MASQUERADE
+EOF
+}
+
+write_to_server_file 
+
+echo "Setting Wireguard UP!"
+mv "$filename" ..
+wg-quick up "$WG_INTERFACE"
+
+ENDPOINT=$(curl ifconfig.me)
+IP=$(echo "$WG_IP" | awk -F '.' '{ print $1"."$2"."$3"." }')
+current_host=2
+read -rp "How many clients: " WG_CLIENTS
+
+for (( i=1; i<= $WG_CLIENTS; i++ )); do
+	mkdir "client${i}" && cd "client${i}"	
+	priv=$(wg genkey > client"$i"priv 2>/dev/null) 
+	pub=$(wg pubkey < client"$i"priv > client"$i"pub 2>/dev/null)
+	
+	filename="client"$i".conf"
+	cat <<EOF > "$filename"
+[Interface]
+PrivateKey = $(cat "client${i}priv") 
+Address = ${IP}${current_host}/32
+MTU = ${MTU}
+	
+[peer]
+PublicKey = $(cat ../"${WG_INTERFACE}pub") 
+Endpoint = ${ENDPOINT}:${PORT}
+AllowedIPs = ${WG_SUBNET} 
+PersistentKeepalive = 25
+EOF
+	wg set "$WG_INTERFACE" peer $(cat client"$i"pub) allowed-ips "${IP}""${current_host}"/32
+	((current_host++))
+	cd ..
+done
+
+
+
+
+

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+read -rp "Enter MAC: " MAC
+
+# Formats Input MAC to [ AA-BB-CC ]
+GET_OUI(){
+	clean=$(echo "${MAC}" | tr -d ':' | tr -d '-' | tr 'a-z' 'A-Z' | sed -E 's/(..)/\1-/g' | cut -c1-8 )
+	format=$(echo "${MAC}" | tr -d ':' | tr -d '-'| tr 'a-z' 'A-Z' | sed -E 's/(..)/\1-/g' | cut -c1-14 )
+}
+
+# Checks if 2nd Character is [ aAEe26 ]
+CHECK_RANDOM(){
+	random=${MAC:1:1}
+	if [[ ${random} == [aAeE26] ]];then
+		echo "MAC address is locally administered."
+		exit 0	
+	fi
+}
+
+# Main Loop that Greps the oui.txt and checks if input OUI matches anything in the .txt and prints it out neatly
+main(){
+
+	answer=$(grep "${clean}" ~/Documents/oui/oui.txt)
+	if [[ -z ${answer} ]]; then
+		echo -e "OUI not found in Database!"
+	else
+		new=$(echo "${answer}" | awk '{ print $3 }')
+		echo -ne "${format}: ${new}\n"
+	fi
+
+} 
+
+GET_OUI
+CHECK_RANDOM
+main

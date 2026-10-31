@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# --prompt for IP range--
+while read -p "First 3 octets of IP you want to scan: " IP; do
+	
+	if [[ $IP =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]]; then
+		break	
+	else
+		echo "Invalid IP!" 
+	fi
+done
+
+for i in $(seq 254);do
+	ping "$IP.${i}" -c1 -W1 &
+	
+done | grep from | sort -t '.' -k4,4n   

@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+usage(){
+cat << EOF
+work: Make directories fast.
+If given no arguments default directory name is Day Month Year format.
+Automatically adds a hashes, notes, survey, and wpa sub-directories.
+
+-d <name of dir>	Name the Directory.
+-h			Get this menu.
+
+EOF
+}
+
+if [[ $# -eq 0 ]]; then
+	DIR="$(date +%d%h%y)"
+	cd ~/logs	
+	mkdir "$DIR"
+	cd "$DIR" && mkdir survey notes hashes wpa
+        echo "[+] Directory $DIR was created - cdl!" 
+
+fi
+
+case $1 in 
+	-d)
+		cd ~/logs
+		mkdir "$2"
+		cd "$2" && mkdir survey notes hashes wpa
+		echo "[+]Directory $2 was created - cdl!"
+		exit 0
+		;;
+	-h) usage
+		exit 0
+		;;
+esac

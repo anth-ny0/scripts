@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+
+# bssid "SSID" "FILE"
+usage() {
+cat << EOF
+bssid: Script that utilizes tshark to quickly filter SSIDs and BSSIDs from a given PCAP or PCAPNG.
+
+How to run: ./bssid <SSID> <FILE>
+
+-h	Give you the help menu.
+
+EOF
+}
+if [[ $1 == "-h" ]]; then
+	usage
+	exit 1
+elif [[ -z $1 ]]; then
+	echo "Missing SSID!"
+	exit 1
+elif [[ -z $2 ]]; then
+	echo "Missing PCAP/PCAPNG File!"
+	exit 1
+elif [[ $2 != *@(pcapng|pcap|pcapppi) ]]; then
+	echo "File isn't a valid PCAP/PCAPNG!"
+	exit 1
+else
+    printf '%-20s %s\n' "BSSID" "SSID"
+
+    tshark -r "$2" \
+	-Y "wlan.ssid contains \"$1\" && (wlan.fc.type_subtype == 0x08 || wlan.fc.type_subtype == 0x05)" \
+	-T fields \
+        -E header=n \
+        -E separator=/t \
+        -E occurrence=f \
+        -e wlan.sa \
+        -e wlan.ssid |
+    sort -u |
+    while IFS=$'\t' read -r mac ssid_hex; do
+        # Ignore lines without a source MAC address
+        [[ -z $mac ]] && continue
+
+        if [[ -n $ssid_hex ]]; then
+            ssid=$(printf '%s' "$ssid_hex" | xxd -r -p)
+        else
+            ssid="<hidden>"
+        fi
+
+        printf '%-20s %s\n' "$mac" "$ssid"
+    done
+fi
+
+
+
+
+
+
+

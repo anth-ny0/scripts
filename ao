@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+
+
+interface=""
+channel=""
+band=""
+band_set=false
+
+
+
+usage(){
+cat << EOF
+ao - helper script for bt pi
+
+i <interface> 		select and interface.
+c <channel>		select channel(s).  (2.4 and 5)
+b <band>		select band(s). (2 and 5)
+h 			get this menu
+
+EOF
+exit 1
+}
+
+check_iface() {
+    local iface
+    local found=0
+
+    mapfile -t iface < <(iw dev | awk '/Interface/ {print $2}')
+
+    for i in "${iface[@]}"; do
+        if [[ "$interface" == "$i" ]]; then
+            found=1
+            break
+        fi
+    done
+
+    if (( found == 0 )); then
+        echo "Interface $interface not found!"
+        exit 1
+    fi
+}
+
+check_channel() {
+    local ch="$1"
+
+    case "$band" in
+        2)
+            [[ "$ch" =~ ^([1-9]|10|11)$ ]]
+            ;;
+        5)
+            [[ ",36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165," == *",$ch,"* ]]
+            ;;
+        2,5|5,2)
+            [[ "$ch" =~ ^([1-9]|10|11)$ ]] ||
+            [[ ",36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165," == *",$ch,"* ]]
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+check_band() {
+    case "$band" in
+        2|5|2,5|5,2)
+            return 0
+            ;;
+        *)
+            echo "Invalid band: $band (use 2, 5, or 2,5)"
+            exit 1
+            ;;
+    esac
+}
+
+
+if [ -z "$1" ]; then
+	usage
+fi
+while (( $# > 0 )); do
+
+    if [[ "$1" != "h" && $# -lt 2 ]]; then
+        echo "Missing value for: $1"
+        exit 1
+    fi
+	 case "$1" in
+		i)
+		    interface="$2"
+		    shift 2
+		    ;;
+		c)
+		    channel="$2"
+		    shift 2
+		    ;;
+		b)
+		    band="$2"
+		    band_set=true
+		    shift 2
+		    ;;
+		h)
+		    usage
+		    ;;
+		*)
+		    echo "Invalid argument: $1"
+		    exit 1
+		    ;;
+	    esac
+done
+
+if [[ -z "$channel" ]]; then
+
+    if [[ "$band_set" == false ]]; then
+        band=""
+        channel="1,6,11"
+    else
+        case "$band" in
+            2)
+                channel="1,2,3,4,5,6,7,8,9,10,11"
+                ;;
+            5)
+                channel="36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165"
+                ;;
+            2,5|5,2)
+                channel="1,2,3,4,5,6,7,8,9,10,11,36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165"
+                ;;
+            *)
+                echo "Invalid band: $band"
+                exit 1
+                ;;
+        esac
+    fi
+fi
+
+shift $((OPTIND - 1))
+
+# Validate required interface
+if [[ -z "$interface" ]]; then
+    echo "Error: -i <interface> is required."
+    exit 1
+fi
+
+check_band
+check_iface
+
+if [[ -z "$channel" ]]; then
+    if [[ "$band_set" == false ]]; then
+        channel="1,6,11"
+    else
+        case "$band" in
+            2)
+                channel="1,2,3,4,5,6,7,8,9,10,11"
+                ;;
+            5)
+                channel="36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165"
+                ;;
+            2,5|5,2)
+                channel="1,2,3,4,5,6,7,8,9,10,11,36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165"
+                ;;
+        esac
+    fi
+fi
+
+IFS=',' read -ra channels <<< "$channel"
+
+for ch in "${channels[@]}"; do
+    if ! check_channel "$ch"; then
+        echo "Invalid channel: $ch for band $band"
+        exit 1
+    fi
+done
+
+echo "Interface: $interface"
+echo "Channel: $channel"
+echo "Band: $band"
+
+if [[ "$channel" ]];then
+	sudo angryoxide -i "${interface}" -c "${channel}"
+fi
+
+

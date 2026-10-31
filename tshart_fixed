@@ -1,0 +1,324 @@
+#!/usr/bin/env bash
+
+
+banner(){
+	cat << 'EOF'
+.·:'''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''''':·.
+: :  _________  ________  ___  ___  ________  ________  _________    : :
+: : |\___   ___\\   ____\|\  \|\  \|\   __  \|\   __  \|\___   ___\  : :
+: : \|___ \  \_\ \  \___|\ \  \\\  \ \  \|\  \ \  \|\  \|___ \  \_|  : :
+: :      \ \  \ \ \_____  \ \   __  \ \   __  \ \   _  _\   \ \  \   : :
+: :       \ \  \ \|____|\  \ \  \ \  \ \  \ \  \ \  \\  \|   \ \  \  : :
+: :        \ \__\  ____\_\  \ \__\ \__\ \__\ \__\ \__\\ _\    \ \__\ : :
+: :         \|__| |\_________\|__|\|__|\|__|\|__|\|__|\|__|    \|__| : :
+: :               \|_________|                                       : :
+'·:..................................................................:·'
+EOF
+}
+banner
+
+
+PCAP=$1
+if [[ -z $1 ]]; then
+	read -rp "Enter PCAP: " PCAP
+fi
+
+#Take in PCAP file
+read -rp "Enter SSID: " SSID
+read -rp "Enter name of log file: " LOGFILE
+
+SSID_HEX=$(printf '%s' "$SSID" | xxd -p | sed 's/../&:/g;s/:$//')
+SSID5_HEX=$(printf '%s' "$SSID5" | xxd -p | sed 's/../&:/g;s/:$//')
+SSID_HEX_SHORT=$(printf '%s\n' "${SSID_HEX:0:9}" | sed 's/:$//')
+
+
+log() {
+    if (( $# )); then
+        printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"
+    else
+        cat
+	printf '\n'
+    fi | tee -a "$LOGFILE".log > /dev/null
+}
+
+check_file(){
+	find=$(find . -type f -name ${PCAP} >/dev/null)
+	if [[ ! $find ]]; then
+		echo "File doesn't exist!"
+		exit 1
+	fi 
+}
+
+ssid_scrape(){
+	tshark -n -r "$PCAP" \
+	-Y "wlan.ssid contains ${SSID_HEX_SHORT}" \
+	-T fields \
+	-e wlan.ssid \
+	-e wlan.bssid \
+	-e wlan.ht.info.primarychannel |
+	while IFS=$'\t' read -r ssid bssid channel; do
+    		printf '%s\t%s\t%s\n' "$(printf '%s' "$ssid" | xxd -r -p)" "$bssid" "$channel"
+	done | sort -ru | column -t | grep -v -E "33:33|01:00|ff:ff"
+}
+
+wps_scrape(){
+	tshark -r ${PCAP} \
+	-Y "wlan.bssid == ${BSSID}" \
+	-T fields \
+	-e wlan.bssid \
+	-e wps.manufacturer \
+	-e wps.model_name \
+	-e wps.model_number \
+	-e wps.device_name \
+	-E header=y \
+	| sort -r | uniq | column -t
+}
+
+mfp_scrape(){
+	tshark -r ${PCAP} \
+	-Y "wlan.bssid == ${BSSID}" \
+	-T fields \
+	-e wlan.bssid \
+	 -e wlan.rsn.pcs.type \
+	  -e wlan.rsn.akms.type \
+	  -e wlan.rsn.capabilities.mfpr \
+	  -e wlan.rsn.capabilities.mfpc \
+	  -E header=y \
+	| sort -r | uniq | column -t
+
+}
+
+eapol_scrape(){
+	tshark -r ${PCAP} -Y "eapol && wlan.bssid == ${BSSID}" -T fields -e frame.number -e wlan.bssid  -e _ws.col.Info -E header=y | sort -r -u | column -t
+}
+
+
+gtk_scrape(){
+	tshark -r ${PCAP} \
+	    -o wlan.enable_decryption:TRUE \
+	    "${WPA_OPTS[@]}" \
+	     \
+	    -Y "eapol && wlan.rsn.ie.gtk_kde.gtk" \
+	    -T fields \
+		-e frame.number \
+		-e wlan.sa \
+		-e wlan.rsn.ie.gtk_kde.gtk \
+	    -E header=y | sort -u -r | column -t
+}
+
+
+dhcp_scrape(){
+	tshark -r ${PCAP} \
+	    -o wlan.enable_decryption:TRUE \
+	    "${WPA_OPTS[@]}" \
+	     \
+	    "${TK_OPTS[@]}" \
+	  -Y "dhcp" \
+	  -T fields -e frame.number -e ip.src -e ip.dst \
+	  -e dhcp.option.dhcp -e dhcp.option.subnet_mask -e dhcp.option.router \
+	  -E header=y| column -t
+
+	tshark -r ${PCAP} \
+	    -o wlan.enable_decryption:TRUE \
+	    "${WPA_OPTS[@]}" \
+	     \
+	    "${TK_OPTS[@]}" \
+	      -Y "dhcp" \
+	  -T fields -e dhcp.hw.mac_addr -e dhcp.option.hostname -e dhcp.option.vendor_class_id \
+	  -E header=y | sort -u -r | column -t
+}
+
+arp_scrape(){
+	tshark -r ${PCAP} \
+	    -o wlan.enable_decryption:TRUE \
+	    "${WPA_OPTS[@]}" \
+	     \
+	    "${TK_OPTS[@]}" \
+	      -Y "arp" \
+	  -T fields -e arp.src.hw_mac -e arp.src.proto_ipv4 -e arp.dst.hw_mac -e arp.dst.proto_ipv4 \
+	  -E header=y | column -t
+
+	tshark -r ${PCAP} \
+	    -o wlan.enable_decryption:TRUE \
+	    "${WPA_OPTS[@]}" \
+	     \
+	    "${TK_OPTS[@]}" \
+	  -Y "arp" \
+	  -T fields -e arp.src.hw_mac -e arp.src.proto_ipv4 -E header=y | sort -u -r | column -t 
+
+
+}
+
+wireless_client_scrape(){
+	cat <(tshark -r ${PCAP} \
+	    -o wlan.enable_decryption:TRUE \
+	    "${WPA_OPTS[@]}" \
+	     \
+	    "${TK_OPTS[@]}" \
+	  -Y "wlan.bssid == ${BSSID} && wlan.fc.type == 2 && wlan.fc.tods == 1 && wlan.fc.fromds == 0" \
+	  -T fields -e wlan.sa) \
+	    <(tshark -r ${PCAP} \
+	    -o wlan.enable_decryption:TRUE \
+	    "${WPA_OPTS[@]}" \
+	     \
+	    "${TK_OPTS[@]}" \
+	  -Y "wlan.bssid ==  ${BSSID} && wlan.fc.type == 2 && wlan.fc.tods == 0 && wlan.fc.fromds == 1" \
+	  -T fields -e wlan.da) \
+	  | sort -u -r | grep -v 01:00 | grep -v 01:80 | grep -v 33:33 | grep -v ff:ff
+
+}
+
+wired_client_scrape(){
+	comm -23 \
+	  <(tshark -r ${PCAP} \
+	    -o wlan.enable_decryption:TRUE \
+	    "${WPA_OPTS[@]}" \
+	     \
+	    "${TK_OPTS[@]}" \
+	      -Y "wlan.bssid == ${BSSID} && (wlan.sa || wlan.da)" \
+	      -T fields -e wlan.sa -e wlan.da | tr '\t' '\n' | grep -v '^$' | sort -u) \
+	  <(tshark -r ${PCAP} \
+	    -o wlan.enable_decryption:TRUE \
+	    "${WPA_OPTS[@]}" \
+	     \
+	    "${TK_OPTS[@]}" \
+	      -Y "wlan.bssid == ${BSSID} && (wlan.ta || wlan.ra)" \
+	      -T fields -e wlan.ta -e wlan.ra | tr '\t' '\n' | grep -v '^$' | sort -u) \
+	  | grep -v -E "33:33|01:00|ff:ff"
+}
+
+
+uptime_scrape(){
+	tshark -r ${PCAP} -Y "wlan.fc.type_subtype == 0x08 && wlan.bssid == ${BSSID}" \
+	  -T fields -e wlan.bssid -e wlan.fixed.timestamp \
+	  | awk '{printf "%s\t%.2f hours\n", $1, $2/1000000/3600}' | sort -u
+}
+
+
+hostname_scrape(){
+	tshark -r ${PCAP} \
+	  -o wlan.enable_decryption:TRUE \
+	  "${WPA_OPTS[@]}" "${TK_OPTS[@]}" \
+	  -Y "dhcp.option.hostname || nbns || mdns || llmnr" \
+	  -T fields \
+	  -e ip.src \
+	  -e dhcp.option.hostname \
+	  -e nbns.name \
+	  -e dns.qry.name
+}
+
+lease_scrape(){
+	tshark -r ${PCAP} \
+	    -o wlan.enable_decryption:TRUE \
+	    "${WPA_OPTS[@]}" \
+	     \
+	    "${TK_OPTS[@]}" \
+	  -Y "dhcp && dhcp.option.dhcp == 5" \
+	  -T fields -e frame.number -e dhcp.option.subnet_mask -e dhcp.option.router -e dhcp.option.ip_address_lease_time \
+	  -E header=y | column -t
+}
+
+log "${PCAP} ${SSID} ${BSSID}"
+while true; do
+	echo -e "\n--SSID SCRAPE--\n"
+	log "--SSID SCRAPE--"
+	mapfile -t networks < <(ssid_scrape)
+	printf '%s\n' "${networks[@]}" | log
+
+
+	PS3="Select a network: "
+
+	select network in "${networks[@]}"; do
+		if [[ -n $network ]]; then
+			read -r SSID BSSID CHANNEL <<< "$network"
+			echo "Selected network: ${SSID}" && log "Selected network: "{$SSID}""
+			break
+		fi
+	done		
+
+	echo -e "\n--WPS SCRAPE--\n"
+	log "--WPS SCRAPE--"
+	wps_scrape
+	wps_scrape | log
+
+	echo -e "\n--MFP SCRAPE--\n" 
+	log "--MFP SCRAPE--"
+	mfp_scrape
+	mfp_scrape | log
+
+	echo -e "\n--EAPOL SCRAPE--\n" 
+	log "--EAPOL SCRAPE--"
+	M3=$(eapol_scrape | awk 'NR>1 {print $3}' | sort -u)
+	eapol_scrape
+	eapol_scrape | log
+
+	echo -e "\n--GTK SCRAPE--\n" 
+	log "--GTK SCRAPE--"
+	read -rp "Enter PSK(if known): " PSK
+	WPA_OPTS=()
+	if (( ${#PSK} >= 8 && ${#PSK} <= 63 )); then
+		WPA_OPTS+=(-o "uat:80211_keys:\"wpa-pwd\",\"${PSK}:${SSID}\"")
+		[[ -n ${SSID5:-} && $SSID5 != "$SSID" ]] && WPA_OPTS+=(-o "uat:80211_keys:\"wpa-pwd\",\"${PSK}:${SSID5}\"")
+	fi
+	TK_OPTS=()
+	gtk_scrape
+	gtk_scrape | log
+	GTK=$(gtk_scrape | awk 'NR>1 {print $3}' | sort -u)
+	# Add a temporal key only if one was recovered.
+	if [[ -n $GTK && $GTK != *$'\n'* ]]; then
+		TK_OPTS=(-o "uat:80211_keys:\"tk\",\"${GTK}\"")
+	fi
+	log "GTK: ${GTK}"
+	log "PSK: ${PSK}"
+
+	echo -e "\n--DHCP SCRAPE--\n" 
+	log "--DHCP SCRAPE--"
+	dhcp_scrape 
+	dhcp_scrape | log
+
+	echo -e "\n--ARP SCRAPE--\n" 
+	log "--ARP SCRAPE--"
+	arp_scrape
+	arp_scrape | log
+
+	echo -e "\n--HOSTNAME SCRAPE--\n" 
+	log "--HOSTNAME SCRAPE--"
+	hostname_scrape
+	hostname_scrape | log
+
+	echo -e "\n--WIRELESS CLIENT SCRAPE--\n" 
+	log "--WIRELESS CLIENT SCRAPE--"
+	wireless_client_scrape
+	wireless_client_scrape | log
+
+	echo -e "\n--WIRED CLIENT SCRAPE--\n" 
+	log "--WIRED CLIENT SCRAPE--"
+	wired_client_scrape
+	wired_client_scrape | log
+
+	echo -e "\n--LEASE TIME SCRAPE--\n" 
+	log "--LEASE TIME SCRAPE--"
+	lease_scrape
+	lease_scrape | log
+
+
+	echo -e "\n--UPTIME SCRAPE--\n" 
+	log "--UPTIME SCRAPE--"
+	uptime_scrape
+	uptime_scrape | log
+
+	read -rp "Another Network (y/n): " RESET
+
+	while true; do
+		case "${RESET}" in
+			y|Y) echo "Choose Another Network.." && log "-------------BREAK-------------"
+				break	
+				;;
+			n|N) echo "Exiting and saving to $(pwd)/${LOGFILE}.log"
+				exit 0	
+				;;
+			*) echo "Invalid Selection"
+				;;
+		esac
+	done
+done

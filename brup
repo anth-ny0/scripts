@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+
+
+while IFS= read -r line || [[ -n "$line" ]]; do
+	NEW=$(printf '%s' "$line" | base64 -w 0)
+	CURL=$(curl -s -k \
+    -H 'Referer: http://192.168.0.1/mainFrame.htm' \
+    -H 'Accept: */*' \
+    -b "Authorization=Basic ${NEW}" \
+    -o /dev/null \
+    -w '%{size_download}' \
+    'http://192.168.0.1/main/status.htm?_=1793389079127')
+	if [[ $CURL -eq 64186 ]]  ; then
+		HASH="$NEW"
+		echo "Hash: $HASH"	
+	fi
+done < /home/user/scripts/.password 
+
+
+FLASH_FIRM(){
+	curl -X POST 'http://192.168.0.1/cgi/softup' \
+	  -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:157.0) Gecko/20100101 Firefox/157.0' \
+	  -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' \
+	  -H 'Accept-Language: en-US,en;q=0.9' \
+	  -H 'Origin: http://192.168.0.1' \
+	  -H 'Referer: http://192.168.0.1/mainFrame.htm' \
+	  -H 'Upgrade-Insecure-Requests: 1' \
+	  -H "Cookie: Authorization=Basic ${HASH}" \
+	  -F 'filename=@new-firmware.bin;type=application/octet-stream'
+
+
+	curl --path-as-is -i -s -k -X $'GET' \
+	    -H $'Host: 192.168.0.1' -H $'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:157.0) Gecko/20100101 Firefox/157.0' -H $'Accept: */*' -H $'Accept-Language: en-US,en;q=0.9' -H $'Accept-Encoding: gzip, deflate, br' -H $'Content-Type: text/plain' -H $'Connection: keep-alive' -H $'Referer: http://192.168.0.1/mainFrame.htm' \
+	    -b $"Authorization=Basic ${HASH}" \
+	    $'http://192.168.0.1/cgi/softburn?_=1793278771970'
+ }
+
+FLASH_FIRM

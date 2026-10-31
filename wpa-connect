@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+#takes as input SSID and Password - runs wpa_passphrase to generate pmk  IS THE SSID HIDDEN??- runs wpa_supplicant gives proper feedback on if connection was a success or not.
+
+# //Checks the mode of the selected interface - changes to managed to enable to allow for layer 2 connection
+IFACE_MODE () {
+	MODE=$(iw dev $iface info | awk '/type / {print $2}')
+	if [[ $MODE == "monitor" ]]; then
+		echo "$iface is in $MODE mode, changing to managed."
+		sudo manmode -i $iface
+	fi
+}
+
+# TODO add ENCRYPTION TYPE SELECTION (OPN, WPA2, WPA3)
+SET_WPA3(){
+	local key="key_mgmt=SAE"
+	local sae="sae_password=\"${PMK[1]}\""
+	local text="ieee80211w=2"
+	sed -i "3s/#.*/$key/g" wpa.conf
+	sed -i "4s/.*/        "$sae"/" wpa.conf
+	sed -i "\$i\\        $text" wpa.conf
+}
+
+
+SET_OPN(){
+	local key="key_mgmt=NONE"
+	sed -i "3s/.*/        "$key"/" wpa.conf 
+	sed -i "4s/.*//" wpa.conf 
+}
+
+
+# //Adds scan_ssid=1 to wpa.conf file if the SSID is hidden.
+SSID_SCAN() {
+	local text="scan_ssid=1"
+	sed -i "\$i\\        $text" wpa.conf
+}
+
+clear
+while true; do
+	echo -ne "Enter SSID|Password: "
+	IFS='|'	read -r -a PMK
+
+	wpa_passphrase "${PMK[0]}" "${PMK[1]}" > wpa.conf
+	EXIT=$?
+
+	if (( $EXIT == 1 )); then
+		echo "Bad password"
+		exit 1
+	fi
+
+
+	read -rp "Type of Encryption (OPN, WPA2, WPA3): " ENC
+	
+	case "$ENC" in 
+	
+		wpa3|WPA3) echo "Setting Encryption Type: ${ENC}"
+			SET_WPA3
+			sleep 1
+			;;
+
+		wpa2|WPA2) echo "Setting Encryption Type: ${ENC}"
+			sleep 1
+			;;
+		opn|OPN) echo "Setting Encryption Type: ${ENC}"
+			SET_OPN
+			sleep 1
+			;;
+	esac
+
+
+	read -rp "Is the SSID Hidden? (y/n): " HIDDEN
+
+	case "$HIDDEN" in
+		
+		y|Y) echo "Setting Scan SSID = 1"
+			SSID_SCAN
+			sleep 1
+			break
+			;;
+		n|N) echo "SSID is not hidden, continuing..."
+			sleep 1
+			break	
+			;;
+
+	esac		
+
+done
+
+
+IFACES=$(ip -br a | awk '{print $1}')
+PS3="Select an Interface: "
+select iface in $IFACES; do
+       echo "Checking $iface mode..."
+       IFACE_MODE
+       break
+done       
+
+echo -e "Staring wpa_supplicant...\n"
+sleep 2 
+clear
+sudo wpa_supplicant -i "$iface" -c wpa.conf

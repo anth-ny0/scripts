@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+
+for i in curl wget netcat nc tftpd dropbear ssh telnetd ftp sftp telnet tftp busybox; do
+	find ./ -name "${i}" 2>/dev/null
+done

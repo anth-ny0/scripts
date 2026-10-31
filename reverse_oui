@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+
+
+read -rp "Enter brand: " BRAND
+
+find_String() {
+    awk -v brand="$BRAND" '
+    BEGIN { IGNORECASE=1 }
+    $2 == "(hex)" {
+        company = substr($0, index($0,$3))
+        if (company ~ "^" brand)
+            print $1, company
+    }' ~/Documents/oui/oui.txt
+}
+
+MAC=$(find_String | fzf --prompt="Select OUI: " | awk '{print $1}')
+
+echo "Mac selected: ${MAC}"
+
+
+IFACES=$(ip -br a | awk '{print $1}')
+PS3="Select an Interface: "
+select iface in $IFACES; do
+	echo "Interface Selected: ${iface}"
+	break
+done
+
+read -rp "Would you like to apply this MAC to ${iface}? (y/n): " APPLY
+
+
+while true; do
+	case ${APPLY} in
+		y|Y) echo "You chose yes"
+			Vendor="${MAC//-/:}"
+			Tail=$(od -An -N3 -tx1 /dev/urandom | 
+				tr -d ' \n' |
+                  		sed 's/../&:/g; s/:$//')
+			echo "Applying: ${Vendor}:${Tail}"
+		        sudo ip link set "$iface" down
+			sudo macchanger -m "${Vendor}:${Tail}" "$iface"
+			sudo ip link set "$iface" up
+			break
+			;;
+		n|N) echo "You chose no"
+			break
+			;;
+		*) echo "Invalid choice"	
+	esac
+done
+
+
