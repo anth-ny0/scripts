@@ -2,6 +2,13 @@
 
 # This is a "reverse oui" lookup essentially put in a company and it weill give tou a tui list of MAC addressss tied to those and will ask if you want to apply those to an interface.
 
+check=$(fzf -h >/dev/null 2>&1) 
+err=$?
+if [[ $err -gt 1 ]]; then
+	echo "Installing fzf"
+	sudo apt install fzf 
+fi
+
 read -rep "Enter brand: " BRAND
 
 find_String() {
@@ -9,7 +16,7 @@ find_String() {
     BEGIN { IGNORECASE=1 }
     $2 == "(hex)" {
         company = substr($0, index($0,$3))
-        if (company ~ "^" brand)
+	if (tolower(company) ~ tolower(brand))
             print $1, company
     }' ~/Documents/oui/oui.txt
 }
