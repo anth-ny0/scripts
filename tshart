@@ -11,7 +11,7 @@
 #  Also has random and cool banners on each run
 #  		    ||
 #                   \/
-source /home/user/scripts/.banners
+source ./.banners
 clear
 banner
 
