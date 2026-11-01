@@ -11,16 +11,19 @@
 #  Also has random and cool banners on each run
 #  		    ||
 #                   \/
-source ./.banners
+source $HOME/scripts/.banners
 clear
 banner
 
 check_file(){
-	find=$(find . -type f -name ${PCAP} >/dev/null)
-	if [[ ! $find ]]; then
-		echo "File doesn't exist!"
-		exit 1
-	fi 
+	while true; do
+		if [[ -f $PCAP ]]; then
+			break
+		else	
+			echo "File doesn't exist!"
+			exit 1
+		fi 
+	done
 }
 
 
@@ -47,6 +50,7 @@ if [[ -z $1 ]]; then
 	else	
 		echo "No PCAPS found! Put the whole file path!"
 		read -rep "PCAP File Path: " PCAP
+		check_file
 	fi
 fi
 
