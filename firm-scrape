@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 
 #Super simple hepler script to scrape firmware rootfs for file transfer methods.
+get_arch(){
+	arch=$(file ./bin/busybox  | awk '{print $4, $6}' | tr -d ',')
+	echo -e "Achitecture: $arch\n"
+}
 
-for i in curl wget netcat nc tftpd dropbear ssh telnetd ftp sftp telnet tftp busybox; do
+get_arch
+
+echo "File transer methods: "
+for i in curl wget netcat nc tftpd dropbear ssh telnetd ftp sftp telnet tftp; do
 	find ./ -name "${i}" 2>/dev/null
 done
