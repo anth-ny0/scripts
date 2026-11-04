@@ -72,7 +72,7 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_UDP" 
+				ssh -qT -n bt "$REMOTE_CMD_UDP" 
 			fi
 			sudo pkill ucs
 			echo "Starting UCS!" 
@@ -85,8 +85,8 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
-				ssh -qT -n blue "$REMOTE_CMD_TCP2" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP2" 
 			fi
 			USER=$($DIR/Bonnie_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $4}')
 			PASS=$($DIR/Bonnie_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $5}')
@@ -101,7 +101,7 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
 			fi
 			sudo pkill ucs
 			echo "Starting UCS!" 
@@ -114,7 +114,7 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
 			fi
 			sudo pkill ucs
 			echo "Starting UCS!" 
@@ -127,8 +127,8 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
-				ssh -qT -n blue "$REMOTE_CMD_TCP2" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP2" 
 			fi
 			sudo pkill ucs
 			echo "Starting UCS!" 
@@ -143,8 +143,8 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
-				ssh -qT -n blue "$REMOTE_CMD_TCP2" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP2" 
 			fi
 			USER=$($DIR/Bonnie_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $4}')
 			PASS=$($DIR/Bonnie_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $5}')
@@ -159,8 +159,8 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
-				ssh -qT -n blue "$REMOTE_CMD_TCP2" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP2" 
 			fi
 			sudo pkill ucs
 			echo "Starting UCS!" 
@@ -174,8 +174,8 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
-				ssh -qT -n blue "$REMOTE_CMD_TCP2" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP2" 
 			fi
 			sudo pkill ucs
 			echo "Starting UCS!" 
@@ -188,7 +188,7 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
 			fi
 			sudo pkill ucs
 			echo "Starting UCS!" 
@@ -208,7 +208,7 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_UDP" 
+				ssh -qT -n bt "$REMOTE_CMD_UDP" 
 			fi
 			USER=$($DIR/Gillis_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $4}')
 			PASS=$($DIR/Gillis_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $5}')
@@ -223,7 +223,7 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
 			fi
 			USER=$($DIR/Roberts_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $4}')
 			PASS=$($DIR/Roberts_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $5}')
@@ -247,7 +247,7 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
 			fi
 			USER=$($DIR/Roberts_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $4}')
 			PASS=$($DIR/Roberts_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $5}')
@@ -269,7 +269,7 @@ get_shell(){
 			sleep 1
 			if [[ $REMOTE -eq 1 ]]; then
 				echo "Remote Mode set to ($REMOTE):"
-				ssh -qT -n blue "$REMOTE_CMD_TCP1" 
+				ssh -qT -n bt "$REMOTE_CMD_TCP1" 
 			fi
 			USER=$($DIR/Barker_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $4}')
 			PASS=$($DIR/Barker_x86_64_gnu -t "$TGTIP" | sed -n '5p' | sed s/:/' '/g | awk '{print $5}')
